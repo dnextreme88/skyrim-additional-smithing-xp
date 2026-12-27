@@ -1,0 +1,78 @@
+name: Release
+
+# Every PR merged into main becomes a release: V{major+1}.0 by default,
+# V{major}.{minor+1} when the PR description says "minor release".
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+concurrency: release
+
+jobs:
+  release:
+    if: github.event.pull_request.merged == true
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+
+      - name: Work out the version and release notes
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(git tag -l "V*" --sort=-v:refname | head -1)
+          if [ -z "$last" ]; then
+            tag=V1.0
+          else
+            IFS=. read -r major minor <<< "${last#V}"
+            if grep -qi "minor release" <<< "$PR_BODY"; then
+              tag="V$major.$((minor + 1))"
+            else
+              tag="V$((major + 1)).0"
+            fi
+          fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          # One bullet per PR commit: "* title ([abc1234](commit url)) by login in #N"; merge commits left out.
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/commits" --paginate --jq '.[] | select(.parents | length == 1)
+            | "* \(.commit.message | split("\n")[0]) ([\(.sha[0:7])](\(.html_url))) by \(.author.login // .commit.author.name) in #\(env.PR_NUMBER)"' > notes.md
+          # Like GitHub's own notes: compare with the last release, or list all commits for the first one.
+          if [ -n "$last" ]; then range="compare/$last...$tag"; else range="commits/$tag"; fi
+          printf '\n**Full Changelog**: %s\n' "https://github.com/$GITHUB_REPOSITORY/$range" >> notes.md
+          # Stamp the version into the DLL: V1.2 -> 1.2.0
+          sed -i "s/^set_version(.*/set_version(\"${tag#V}.0\")/" xmake.lua
+          grep "^set_version" xmake.lua
+          echo "Releasing $tag"; cat notes.md
+
+      # On GitHub, the library links its ready-made copy instead of compiling itself.
+      # Keep this version in step with the one in README.md.
+      - name: Build the DLL
+        run: |
+          git clone --depth 1 --branch v22.5.0 --recurse-submodules --shallow-submodules \
+            https://github.com/alandtse/CommonLibSSE-NG lib/commonlibsse-ng
+          xmake repo --update
+          xmake f -m releasedbg -a x64 -y
+          xmake -y
+          test -f mod/SKSE/Plugins/AdditionalSmithingXP.dll
+
+      - name: Zip the mod
+        run: cp README.md CHANGELOG.md LICENSE mod/ && cd mod && 7z a -tzip ../AdditionalSmithingXP.zip .
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: gh release create "$TAG" AdditionalSmithingXP.zip --title "$TAG" --notes-file notes.md --target "$SHA"
