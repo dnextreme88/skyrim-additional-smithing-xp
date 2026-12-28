@@ -1,0 +1,22 @@
+name: Build the DLL
+description: Builds the plugin into mod/SKSE/Plugins. Used by the pull request check and the release
+
+runs:
+  using: composite
+  steps:
+    - uses: xmake-io/github-action-setup-xmake@v1
+      with:
+        xmake-version: latest
+
+    # On GitHub, the library links its ready-made copy instead of compiling itself.
+    # Keep this version in step with the one in README.md.
+    - name: Build
+      shell: bash
+      run: |
+        git clone --depth 1 --branch v22.5.0 --recurse-submodules --shallow-submodules \
+          https://github.com/alandtse/CommonLibSSE-NG lib/commonlibsse-ng
+        xmake repo --update
+        # Git Bash makes xmake pick the msys platform, so ask for Windows
+        xmake f -p windows -m releasedbg -a x64 -y
+        xmake -y
+        test -f mod/SKSE/Plugins/AdditionalSmithingXP.dll
