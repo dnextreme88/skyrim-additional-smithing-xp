@@ -80,7 +80,7 @@ namespace
 		using Flag = RE::ActiveEffect::Flag;
 
 		std::string name;
-		a_player->VisitActiveEffects([&](RE::ActiveEffect* a_effect) {
+		a_player->AsMagicTarget()->VisitActiveEffects([&](RE::ActiveEffect* a_effect) {
 			const auto* base = a_effect ? a_effect->GetBaseObject() : nullptr;
 			if (!base || base->data.perk != a_perk || a_effect->flags.any(Flag::kInactive, Flag::kDispelled)) {
 				return Result::kContinue;
