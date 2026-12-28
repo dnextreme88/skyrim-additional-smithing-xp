@@ -64,7 +64,8 @@ jobs:
           git clone --depth 1 --branch v22.5.0 --recurse-submodules --shallow-submodules \
             https://github.com/alandtse/CommonLibSSE-NG lib/commonlibsse-ng
           xmake repo --update
-          xmake f -m releasedbg -a x64 -y
+          # Git Bash makes xmake pick the msys platform, so ask for Windows
+          xmake f -p windows -m releasedbg -a x64 -y
           xmake -y
           test -f mod/SKSE/Plugins/AdditionalSmithingXP.dll
 
