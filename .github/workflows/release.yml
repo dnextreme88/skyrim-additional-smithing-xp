@@ -24,9 +24,6 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.merge_commit_sha }}
           fetch-depth: 0
-      - uses: xmake-io/github-action-setup-xmake@v1
-        with:
-          xmake-version: latest
 
       - name: Work out the version and release notes
         env:
@@ -57,17 +54,8 @@ jobs:
           grep "^set_version" xmake.lua
           echo "Releasing $tag"; cat notes.md
 
-      # On GitHub, the library links its ready-made copy instead of compiling itself.
-      # Keep this version in step with the one in README.md.
       - name: Build the DLL
-        run: |
-          git clone --depth 1 --branch v22.5.0 --recurse-submodules --shallow-submodules \
-            https://github.com/alandtse/CommonLibSSE-NG lib/commonlibsse-ng
-          xmake repo --update
-          # Git Bash makes xmake pick the msys platform, so ask for Windows
-          xmake f -p windows -m releasedbg -a x64 -y
-          xmake -y
-          test -f mod/SKSE/Plugins/AdditionalSmithingXP.dll
+        uses: ./.github/actions/build
 
       - name: Zip the mod
         run: cp README.md CHANGELOG.md LICENSE mod/ && cd mod && 7z a -tzip ../AdditionalSmithingXP.zip .
