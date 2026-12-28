@@ -39,7 +39,7 @@
       "id": "iMining:XP",
       "text": "Mining XP",
       "type": "slider",
-      "help": "Smithing XP earned for each ore you mine from an ore vein. Set to 0 to turn off. Default: 25",
+      "help": "Smithing XP earned for each ore or soul gem you mine from a vein. Set to 0 to turn off. Default: 25",
       "valueOptions": {
         "min": 0,
         "max": 100,
