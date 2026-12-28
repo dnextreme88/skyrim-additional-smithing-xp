@@ -49,9 +49,9 @@ No game records are edited, so load order does not matter. `AdditionalSmithingXP
 
 | Setting | Default | Notes |
 |---|---|---|
-| Tanning Rack XP, per craft | 25 | Amount of XP given to player when using the Tanning Rack object |
-| Smelter XP, per craft | 25 | Amount of XP given to player when smelting ores |
 | Mining XP, per ore or soul gem | 25 | Amount of XP given to player for each ore mined from ore veins, or soul gem mined from geode veins |
+| Smelter XP, per craft | 25 | Amount of XP given to player when smelting ores |
+| Tanning Rack XP, per craft | 25 | Amount of XP given to player when using the Tanning Rack object |
 | Show Smithing Bar | On | Show the Smithing bar on the UI, which is usually found on the lower right screen. In vanilla Skyrim, the weight, health bar, and gold are shown there and if this is on, it shows the Smithing bar instead, similar to the one shown on workbenches and grindstones |
 | Show XP Messages | Off | Shows how much XP is added based on the configured setting. Acts as a notification |
 | Show Level Progress | Off | Adds your progress to the next level to XP messages, as the percentage already earned (eg. 40 of 100 XP shows 40%). Needs Show XP Messages on |

@@ -10,10 +10,10 @@
       "type": "header"
     },
     {
-      "id": "iTanningRack:XP",
-      "text": "Tanning Rack XP",
+      "id": "iMining:XP",
+      "text": "Mining XP",
       "type": "slider",
-      "help": "Smithing XP earned each time you make leather or leather strips. Set to 0 to turn off. Default: 25",
+      "help": "Smithing XP earned for each ore or soul gem you mine, multiplied with other Smithing bonuses (eg. 20 x 1.15 from The Lover Stone = 23). Set to 0 to turn off. Default: 25",
       "valueOptions": {
         "min": 0,
         "max": 100,
@@ -26,7 +26,7 @@
       "id": "iSmelter:XP",
       "text": "Smelter XP",
       "type": "slider",
-      "help": "Smithing XP earned each time you smelt ore or scrap into ingots. Set to 0 to turn off. Default: 25",
+      "help": "Smithing XP earned each time you smelt ore, multiplied with other Smithing bonuses (eg. 20 x 1.15 from The Lover Stone = 23). Set to 0 to turn off. Default: 25",
       "valueOptions": {
         "min": 0,
         "max": 100,
@@ -36,10 +36,10 @@
       }
     },
     {
-      "id": "iMining:XP",
-      "text": "Mining XP",
+      "id": "iTanningRack:XP",
+      "text": "Tanning Rack XP",
       "type": "slider",
-      "help": "Smithing XP earned for each ore or soul gem you mine from a vein. Set to 0 to turn off. Default: 25",
+      "help": "Smithing XP earned each time you make leather or leather strips, multiplied with other Smithing bonuses (eg. 20 x 1.15 from The Lover Stone = 23). Set to 0 to turn off. Default: 25",
       "valueOptions": {
         "min": 0,
         "max": 100,
@@ -56,7 +56,7 @@
       "id": "bSkillBar:Display",
       "text": "Show Smithing Bar",
       "type": "toggle",
-      "help": "Show your Smithing level and progress bar at tanning racks and smelters. Default: On",
+      "help": "Show Smithing progress at smelters and tanning racks. Default: On",
       "valueOptions": {
         "sourceType": "ModSettingBool"
       }
@@ -65,7 +65,7 @@
       "id": "bMessages:Display",
       "text": "Show XP Messages",
       "type": "toggle",
-      "help": "Show the Smithing XP you earned after mining ore or leaving a tanning rack or smelter. Default: Off",
+      "help": "Show Smithing XP earned on the top-left screen. Default: Off",
       "valueOptions": {
         "sourceType": "ModSettingBool"
       }
@@ -74,7 +74,7 @@
       "id": "bNextProgress:Display",
       "text": "Show Level Progress",
       "type": "toggle",
-      "help": "Show your Smithing level progress to the next level. Default: Off",
+      "help": "Show Smithing level progress to the next level. Default: Off",
       "valueOptions": {
         "sourceType": "ModSettingBool"
       }

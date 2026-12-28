@@ -5,11 +5,12 @@ Versions follow `VMAJOR.MINOR`. Each release is also a git tag (e.g. `V1.0`).
 
 ## [V1.1] — 2026-12-28
 
-- chore: remove the "replaced the game's XP" log line
-- feat: give Mining XP for each soul gem from geode veins
-- feat: list the XP bonuses that applied in the log, such as The Lover Stone
-- fix: say "to next level" in the progress text
-- fix: show XP amounts with two decimals, so small bonuses are visible
+- chore: add "to next level" in the progress text
+- chore: re-arrange XP items in the MCM alphabetically
+- chore: remove the "replaced the game's XP" log line, which was confusing
+- feat: add Mining XP support for each soul gem mined from geode veins in Blackreach
+- feat: log XP bonuses in the log (eg. XP bonuses: The Warrior Stone (x1.20), The Lover Stone (x1.15))
+- fix: show XP amounts with two decimals instead of one decimal to be more precise
 
 ## [V1.0] — 2026-12-27
 
