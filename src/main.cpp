@@ -67,6 +67,104 @@ namespace
 		}
 	}
 
+	// ------------------------------------------------------------------------
+	// XP BONUSES
+	// ------------------------------------------------------------------------
+	// Standing stones, resting and so on give a perk that multiplies skill XP. The
+	// game applies them on top of the amounts from the settings
+
+	// What the player knows the bonus as, eg. the ability of a standing stone
+	std::string GetBonusName(RE::PlayerCharacter* a_player, const RE::BGSPerk* a_perk)
+	{
+		using Result = RE::BSContainer::ForEachResult;
+		using Flag = RE::ActiveEffect::Flag;
+
+		std::string name;
+		a_player->AsMagicTarget()->VisitActiveEffects([&](RE::ActiveEffect* a_effect) {
+			const auto* base = a_effect ? a_effect->GetBaseObject() : nullptr;
+			if (!base || base->data.perk != a_perk || a_effect->flags.any(Flag::kInactive, Flag::kDispelled)) {
+				return Result::kContinue;
+			}
+			name = a_effect->spell ? a_effect->spell->GetName() : "";
+			if (name.empty()) {
+				name = base->GetName();
+			}
+			return name.empty() ? Result::kContinue : Result::kStop;
+		});
+		if (name.empty()) {
+			name = a_perk->GetName();
+		}
+		return name.empty() ? std::format("Perk {:08X}", a_perk->GetFormID()) : name;
+	}
+
+	class BonusVisitor : public RE::PerkEntryVisitor
+	{
+	public:
+		explicit BonusVisitor(RE::PlayerCharacter* a_player) :
+			_player(a_player)
+		{}
+
+		RE::BSContainer::ForEachResult Visit(RE::BGSPerkEntry* a_entry) override
+		{
+			if (a_entry && a_entry->GetType() == RE::PERK_ENTRY_TYPE::kEntryPoint) {
+				Add(static_cast<const RE::BGSEntryPointPerkEntry*>(a_entry));
+			}
+			return RE::BSContainer::ForEachResult::kContinue;
+		}
+
+		std::string text; // eg. "The Lover Stone (x1.15), Well Rested (x1.10)"
+
+	private:
+		void Add(const RE::BGSEntryPointPerkEntry* a_entry)
+		{
+			using Function = RE::BGSEntryPointPerkEntry::Function;
+			using DataType = RE::BGSEntryPointFunctionData::ENTRY_POINT_FUNCTION_DATA;
+
+			const auto* data = a_entry->functionData;
+			if (!a_entry->perk || !data || data->GetType() != DataType::kOneValue ||
+				a_entry->entryData.function != Function::kMultiplyValue) {
+				return;
+			}
+			const auto multiplier = static_cast<const RE::BGSEntryPointFunctionDataOneValue*>(data)->data;
+			if (multiplier == 1.0f) {
+				return;
+			}
+			for (const auto& condition : a_entry->conditions) {
+				if (condition && !condition.IsTrue(_player, _player)) {
+					return; // eg. a bonus for another skill
+				}
+			}
+			text += std::format("{}{} (x{:.2f})", text.empty() ? "" : ", ", GetBonusName(_player, a_entry->perk), multiplier);
+		}
+
+		RE::PlayerCharacter* _player;
+	};
+
+	// Lists the bonuses that count for Smithing, if there are any
+	void LogBonuses()
+	{
+		auto* player = RE::PlayerCharacter::GetSingleton();
+		if (!player) {
+			return;
+		}
+
+		// Bonuses check which skill is being raised, which the game only sets while it
+		// gives XP. Set it to Smithing for the check, then put it back
+		auto&      data = player->GetPlayerRuntimeData();
+		const auto oldSkill = std::exchange(data.advanceSkill, RE::ActorValue::kSmithing);
+		const auto oldAction = std::exchange(data.advanceAction, 0u);
+
+		BonusVisitor visitor{ player };
+		player->ForEachPerkEntry(RE::BGSEntryPoint::ENTRY_POINT::kModSkillUse, visitor);
+
+		data.advanceSkill = oldSkill;
+		data.advanceAction = oldAction;
+
+		if (!visitor.text.empty()) {
+			SKSE::log::info("XP bonuses: {}", visitor.text);
+		}
+	}
+
 	// Tells the player what they gained since a_before
 	void ShowGain(std::string_view a_label, const Smithing& a_before)
 	{
@@ -80,16 +178,17 @@ namespace
 		if (now->level > a_before.level) {
 			message = std::format("{}: Smithing is now {:.0f}", a_label, now->level);
 		} else if (now->xp > a_before.xp) {
-			message = std::format("{}: +{:.1f} Smithing XP", a_label, now->xp - a_before.xp);
+			message = std::format("{}: +{:.2f} Smithing XP", a_label, now->xp - a_before.xp);
 		} else {
 			return; // Nothing earned
 		}
 		// Appended on the end if Show Level Progress is true
 		if (Settings::ShowProgress.GetValue() && now->needed > 0.0f) {
-			message += std::format(" ({:.0f}% to next)", now->xp / now->needed * 100.0f);
+			message += std::format(" ({:.0f}% to next level)", now->xp / now->needed * 100.0f);
 		}
 
 		SKSE::log::info("{}", message);
+		LogBonuses();
 
 		// Show the message on the upper-left screen
 		if (Settings::ShowMessages.GetValue()) {
@@ -166,7 +265,8 @@ namespace
 	}
 
 	// A linked bench also makes the game give its own XP for each craft, through
-	// PlayerCharacter::UseSkill. Swap the amount from the settings.
+	// PlayerCharacter::UseSkill. Swap in the amount from the settings. The game then
+	// applies XP bonuses to it.
 	struct CraftXP
 	{
 		static void UseSkill(RE::PlayerCharacter* a_player, RE::ActorValue a_skill, float a_points,
@@ -174,7 +274,6 @@ namespace
 		{
 			if (activeBench && a_skill == RE::ActorValue::kSmithing) {
 				const auto points = static_cast<float>(activeBench->xp->GetValue());
-				SKSE::log::info("{}: replaced the game's {:.1f} XP with {:.1f}", activeBench->label, a_points, points);
 				if (points <= 0.0f) {
 					return;
 				}
@@ -196,19 +295,22 @@ namespace
 	// MINING
 	// ------------------------------------------------------------------------
 	// Every ore vein runs the game's MineOreScript, and its "Ore" property says
-	// which ore it gives. Give XP when the ore lands to the inventory
-	RE::FormID GetVeinOre(RE::TESObjectREFR* a_ref)
+	// which ore it gives. Geode veins have no ore set, their soul gems come from the
+	// script's separate gem list. Give XP when the ore or soul gem lands to the inventory
+	//
+	// Returns nothing if a_ref is not a vein, or 0 for a vein with no ore set
+	std::optional<RE::FormID> GetVeinOre(RE::TESObjectREFR* a_ref)
 	{
 		auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
 		auto* policy = vm ? vm->GetObjectHandlePolicy() : nullptr;
 		if (!a_ref || !policy) {
-			return 0;
+			return std::nullopt;
 		}
 		const auto handle = policy->GetHandleForObject(a_ref->GetFormType(), a_ref);
 
 		RE::BSTSmartPointer<RE::BSScript::Object> script;
 		if (!vm->FindBoundObject(handle, "MineOreScript", script) || !script) {
-			return 0;
+			return std::nullopt;
 		}
 		const auto* property = script->GetProperty("Ore");
 		const auto* ore = property && property->IsObject() ? property->Unpack<RE::TESObjectMISC*>() : nullptr;
@@ -222,7 +324,7 @@ namespace
 		static void OnStrike(RE::TESObjectREFR* a_target)
 		{
 			if (const auto ore = GetVeinOre(a_target)) {
-				lastOre = ore;
+				lastOre = *ore;
 				lastStrike = std::chrono::steady_clock::now();
 			}
 		}
@@ -230,7 +332,11 @@ namespace
 		static void OnItemAdded(RE::FormID a_item, std::int32_t a_count)
 		{
 			using namespace std::chrono_literals;
-			if (a_item != lastOre || std::chrono::steady_clock::now() - lastStrike > 10s) {
+			if (!lastOre || std::chrono::steady_clock::now() - lastStrike > 10s) {
+				return;
+			}
+			const auto* item = RE::TESForm::LookupByID(a_item);
+			if (a_item != *lastOre && !(item && item->Is(RE::FormType::SoulGem))) {
 				return;
 			}
 			if (const auto before = GetSmithing()) {
@@ -240,7 +346,7 @@ namespace
 		}
 
 	private:
-		static inline RE::FormID                            lastOre{ 0 };
+		static inline std::optional<RE::FormID>             lastOre; // Empty until a vein is struck
 		static inline std::chrono::steady_clock::time_point lastStrike{};
 	};
 

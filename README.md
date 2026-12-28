@@ -3,7 +3,7 @@
 SKSE plugin for Skyrim Special Edition / Anniversary Edition. Mining, smelting and tanning give Smithing XP. You may also display the XP messages, your progress to the next level, and the Smithing XP bar - all configurable with MCM.
 
 - **Messages:** a corner message shows the XP you earned
-- **Ore veins:** Smithing XP for each ore, from the mining spot or by swinging a pickaxe
+- **Ore and geode veins:** Smithing XP for each ore or soul gem, from the mining spot or by swinging a pickaxe
 - **Tanning racks and smelters:** Smithing XP for each craft, with the game's own Smithing bar shown in the menu
 
 ## Required Mods
@@ -35,7 +35,7 @@ If the plugin does not load, install the latest [Microsoft Visual C++ Redistribu
 - **Mods that link these benches to Smithing** (the "Uses Skill" setting) work, but the amount from this mod's settings is used.
 - **Mods that give XP for these benches with a script** add theirs on top of this. Turn one of them off, or set this mod's amount to 0.
 - **Mining mods** work, because the game's mining script is not replaced. Mods that also give mining XP add theirs on top.
-- **Modded ore veins** count if they use the game's `MineOreScript`.
+- **Modded ore and geode veins** count if they use the game's `MineOreScript`.
 
 No game records are edited, so load order does not matter. `AdditionalSmithingXP.esp` is a light plugin and only registers the settings page.
 
@@ -49,18 +49,25 @@ No game records are edited, so load order does not matter. `AdditionalSmithingXP
 
 | Setting | Default | Notes |
 |---|---|---|
-| Tanning Rack XP, per craft | 25 | Amount of XP given to player when using the Tanning Rack object |
+| Mining XP, per ore or soul gem | 25 | Amount of XP given to player for each ore mined from ore veins, or soul gem mined from geode veins |
 | Smelter XP, per craft | 25 | Amount of XP given to player when smelting ores |
-| Mining XP, per ore | 25 | Amount of XP given to player for each ore mined from ore veins |
+| Tanning Rack XP, per craft | 25 | Amount of XP given to player when using the Tanning Rack object |
 | Show Smithing Bar | On | Show the Smithing bar on the UI, which is usually found on the lower right screen. In vanilla Skyrim, the weight, health bar, and gold are shown there and if this is on, it shows the Smithing bar instead, similar to the one shown on workbenches and grindstones |
 | Show XP Messages | Off | Shows how much XP is added based on the configured setting. Acts as a notification |
 | Show Level Progress | Off | Adds your progress to the next level to XP messages, as the percentage already earned (eg. 40 of 100 XP shows 40%). Needs Show XP Messages on |
 
 Set an XP amount to 0 to turn it off. Changes made in the MCM are saved in `Data/MCM/Settings/AdditionalSmithingXP.ini` and apply to every save. The defaults are in `Data/MCM/Config/AdditionalSmithingXP/settings.ini`.
 
-## Planned Features
+### XP bonuses
 
-- **Geode veins:** Smithing XP for mining soul gems from geode veins. For now, only ores give Mining XP.
+The amounts above are before bonuses. Skyrim multiplies them by any bonus you have, such as The Lover Stone or being Well Rested. For example, 20 XP with The Lover Stone (15% faster) gives 20 x 1.15 = 23 XP.
+
+The log lists the bonuses that applied:
+
+    Tanning: +23.00 Smithing XP (12% to next level)
+    XP bonuses: The Lover Stone (x1.15)
+
+It is in `Documents/My Games/Skyrim Special Edition/SKSE/AdditionalSmithingXP.log` and starts over each time you launch the game. Bonuses that another mod's DLL adds are part of the XP shown, but are not listed.
 
 ## Building from source
 
