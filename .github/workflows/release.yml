@@ -55,7 +55,7 @@ jobs:
           echo "Releasing $tag"; cat notes.md
 
       - name: Build the DLL
-        uses: ./.github/actions/build
+        uses: ./.github/actions/build-dll
 
       - name: Zip the mod
         run: cp README.md CHANGELOG.md LICENSE mod/ && cd mod && 7z a -tzip ../AdditionalSmithingXP.zip .
